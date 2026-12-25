@@ -509,11 +509,27 @@ class StreamRepositoryImpl @Inject constructor(
                         if (continuePluginOnly) return@launch
                         val sources = AnantPlayProvider.fetchSources()
                         Log.d(TAG, "AnantPlay index loaded: ${sources.size} sources")
-                        // Once candidate AnantSniffer.Hit items are resolved, pass them to:
-                        // val streams = AnantPlayProvider.buildStreams(hits, sourceName = "AnantPlay", title = videoId)
-                        // if (streams.isNotEmpty()) {
-                        //     resultChannel.send(StreamSourceUpdate.Addon(AddonStreams("AnantPlay", null, streams)))
-                        // }
+                        val hits = sources.mapNotNull { src ->
+                            if (src.adult) return@mapNotNull null
+                            if (src.url.isBlank()) return@mapNotNull null
+                            com.nuvio.tv.core.anantplay.AnantSniffer.Hit(
+                                url = src.url,
+                                isDash = src.url.contains(".mpd", ignoreCase = true),
+                                isMaster = src.url.contains(".m3u8", ignoreCase = true),
+                                headers = emptyMap()
+                            )
+                        }
+                        val streams = AnantPlayProvider.buildStreams(
+                            candidates = hits,
+                            sourceName = "AnantPlay",
+                            title = videoId
+                        )
+                        Log.d(TAG, "AnantPlay emitted ${streams.size} stream(s) for $videoId")
+                        if (streams.isNotEmpty()) {
+                            resultChannel.send(
+                                StreamSourceUpdate.Addon(AddonStreams("AnantPlay", null, streams))
+                            )
+                        }
                     } catch (e: Exception) {
                         if (e is CancellationException) throw e
                         Log.e(TAG, "AnantPlay execution failed: ${e.message}")

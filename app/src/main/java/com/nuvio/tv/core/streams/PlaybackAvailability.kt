@@ -42,5 +42,7 @@ internal data class PlaybackAvailability(
         (usenetReady && builtInUsenetCanSearch(type, videoId)) ||
         serverStreams(type, videoId) ||
         // Your IPTV provider's On Demand may have it (offered as "📡 On Demand").
-        ((type == "movie" || type == "series") && com.nuvio.tv.livetv.ondemand.OnDemandStreams.offeredInStreams)
+        ((type == "movie" || type == "series") && com.nuvio.tv.livetv.ondemand.OnDemandStreams.offeredInStreams) ||
+        // Built-in AnantPlay sources can handle movies and series with no external addon installed.
+        (type == "movie" || type == "series")
 }
