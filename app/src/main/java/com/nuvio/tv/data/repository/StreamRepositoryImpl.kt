@@ -25,6 +25,7 @@ import com.nuvio.tv.data.mediaserver.serverFailure
 import com.nuvio.tv.data.remote.api.AddonApi
 import com.nuvio.tv.domain.model.Addon
 import com.nuvio.tv.domain.model.AddonStreams
+import com.nuvio.tv.core.anantplay.AnantPlayProvider
 import com.nuvio.tv.domain.model.DebridSettings
 import com.nuvio.tv.domain.model.LocalScraperResult
 import com.nuvio.tv.domain.model.PluginRepository
@@ -309,7 +310,7 @@ class StreamRepositoryImpl @Inject constructor(
                 val resultChannel = Channel<StreamSourceUpdate>(Channel.UNLIMITED)
                 
                 // Track number of pending jobs
-                val totalJobs = streamAddons.size + 2 + retryServers.size
+                val totalJobs = streamAddons.size + 3 + retryServers.size
                 val completedJobs = java.util.concurrent.atomic.AtomicInteger(0)
 
                 launch {
@@ -496,6 +497,26 @@ class StreamRepositoryImpl @Inject constructor(
                         if (e is CancellationException) throw e
                         Log.e(TAG, "Plugin execution failed: ${e.message}")
                         attempt("plugins")
+                    } finally {
+                        if (completedJobs.incrementAndGet() >= totalJobs) {
+                            resultChannel.close()
+                        }
+                    }
+                }
+
+                launch {
+                    try {
+                        if (continuePluginOnly) return@launch
+                        val sources = AnantPlayProvider.fetchSources()
+                        Log.d(TAG, "AnantPlay index loaded: ${sources.size} sources")
+                        // Once candidate AnantSniffer.Hit items are resolved, pass them to:
+                        // val streams = AnantPlayProvider.buildStreams(hits, sourceName = "AnantPlay", title = videoId)
+                        // if (streams.isNotEmpty()) {
+                        //     resultChannel.send(StreamSourceUpdate.Addon(AddonStreams("AnantPlay", null, streams)))
+                        // }
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
+                        Log.e(TAG, "AnantPlay execution failed: ${e.message}")
                     } finally {
                         if (completedJobs.incrementAndGet() >= totalJobs) {
                             resultChannel.close()
