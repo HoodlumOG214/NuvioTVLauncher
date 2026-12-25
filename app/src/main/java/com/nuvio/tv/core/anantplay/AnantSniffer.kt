@@ -48,7 +48,7 @@ object AnantSniffer {
                 externalUrl = null,
                 quality = quality,
                 qualityValue = 0,
-                subtitles = null,
+                subtitles = emptyList(),
                 declaredType = if (isDash) "dash" else "hls"
             )
         }
