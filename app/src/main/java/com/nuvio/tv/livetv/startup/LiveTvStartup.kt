@@ -54,6 +54,30 @@ object LiveTvPreload {
         AppSettled.awaitDrawn(maxWaitMs = 30_000)
         kotlinx.coroutines.delay(10_000)
         val settings = prefs.settings.first()
+        val existingPlaylists = prefs.playlists.first()
+        if (existingPlaylists.isEmpty()) {
+            val defaultPlaylistUrl = "https://raw.githubusercontent.com/HoodlumOG214/iptv-merged/output/playlist.m3u8"
+            val defaultEpgUrl = "https://raw.githubusercontent.com/HoodlumOG214/iptv-merged/output/epg.xml.gz"
+            prefs.updatePlaylists { list ->
+                if (list.any { it.url == defaultPlaylistUrl }) list
+                else list + com.nuvio.tv.livetv.model.PlaylistSource(
+                    id = "default_iptv_merged",
+                    name = "IPTV Merged",
+                    url = defaultPlaylistUrl,
+                    enabled = true,
+                    useEmbeddedEpg = true
+                )
+            }
+            prefs.updateEpgSources { list ->
+                if (list.any { it.url == defaultEpgUrl }) list
+                else list + com.nuvio.tv.livetv.model.EpgSource(
+                    id = "default_iptv_merged_epg",
+                    name = "IPTV Merged EPG",
+                    url = defaultEpgUrl,
+                    enabled = true
+                )
+            }
+        }
         val playlists = prefs.playlists.first()
         if (!settings.showInSidebar || playlists.none { it.liveEnabled }) return
         entry.liveTvRepository().ensureLoaded(updateCheckDelayMs = 20_000)
