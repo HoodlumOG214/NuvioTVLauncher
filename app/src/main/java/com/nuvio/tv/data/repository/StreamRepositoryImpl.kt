@@ -310,11 +310,10 @@ class StreamRepositoryImpl @Inject constructor(
                 val resultChannel = Channel<StreamSourceUpdate>(Channel.UNLIMITED)
                 
                 // Track number of pending jobs
-                val totalJobs = 1 // TEST MODE: AnantPlay only
+                val totalJobs = streamAddons.size + 3 + retryServers.size
                 val completedJobs = java.util.concurrent.atomic.AtomicInteger(0)
 
                 launch {
-                    if (true) return@launch // TEST MODE: skip usenet
                     try {
                         if (!usenetSources.ready || !attempt.includes("usenet")) return@launch
                         builtInUsenetService.search(usenetSources, type, videoId, season, episode, contentId,
@@ -342,7 +341,6 @@ class StreamRepositoryImpl @Inject constructor(
                 // Launch addon jobs
                 streamAddons.forEachIndexed { slot, (sourceIndex, addon) ->
                     launch {
-                        if (true) return@launch // TEST MODE: skip addons
                         val startedAt = System.nanoTime()
                         var sourceCount: Int? = null
                         var outcome = "incomplete"
@@ -428,7 +426,6 @@ class StreamRepositoryImpl @Inject constructor(
 
                 retryServers.forEach { (sourceIndex, source) ->
                     launch {
-                        if (true) return@launch // TEST MODE: skip retry
                         try {
                             val streams = source.load()
                             if (streams.isNotEmpty()) {
@@ -457,7 +454,6 @@ class StreamRepositoryImpl @Inject constructor(
                 }
 
                 launch {
-                    if (true) return@launch // TEST MODE: skip plugins
                     try {
                         if (!hasCompatiblePlugins || !attempt.includes("plugins")) return@launch
 
@@ -510,7 +506,7 @@ class StreamRepositoryImpl @Inject constructor(
 
                 launch {
                     try {
-                        // TEST MODE: always run AnantPlay
+                        if (continuePluginOnly) return@launch
                         val sources = AnantPlayProvider.fetchSources()
                         Log.d(TAG, "AnantPlay index loaded: ${sources.size} sources")
                         // Once candidate AnantSniffer.Hit items are resolved, pass them to:
