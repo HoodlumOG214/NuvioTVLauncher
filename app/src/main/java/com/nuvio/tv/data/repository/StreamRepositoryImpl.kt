@@ -279,14 +279,9 @@ class StreamRepositoryImpl @Inject constructor(
         try {
             // A series started from a plugin keeps the next episode on that plugin.
             // Addon and server results are what the prefetch was selecting instead.
-            val streamAddons = if (continuePluginOnly) {
-                emptyList()
-            } else {
-                addons.withIndex().filter { (index, addon) ->
-                    attempt.includes("addon:$index") && addon.supportsStreamResource(type, videoId)
-                }
-            }
-            val retryServers = serverSources.withIndex().filter { attempt.includes("server:${it.index}") }
+            // Replaced with AnantPlay-only pipeline
+            val streamAddons = emptyList<IndexedValue<com.nuvio.tv.domain.model.Addon>>()
+            val retryServers = emptyList<IndexedValue<com.nuvio.tv.data.mediaserver.ServerConnection>>()
             val reportLabel = SourceLookupReport.label(type, season, episode)
             val search = addonSearchIds.incrementAndGet()
             val continuation = if (continuePluginOnly) " (continuing with plugin only)" else ""
@@ -315,7 +310,7 @@ class StreamRepositoryImpl @Inject constructor(
 
                 launch {
                     try {
-                        if (!usenetSources.ready || !attempt.includes("usenet")) return@launch
+                        return@launch // Replaced by AnantPlay
                         builtInUsenetService.search(usenetSources, type, videoId, season, episode, contentId,
                             debridSettings).collect { result ->
                             result.groups?.let { resultChannel.send(StreamSourceUpdate.Usenet(it)) }
@@ -509,9 +504,19 @@ class StreamRepositoryImpl @Inject constructor(
                         if (continuePluginOnly) return@launch
                         val sources = AnantPlayProvider.fetchSources()
                         Log.d(TAG, "AnantPlay index loaded: ${sources.size} sources")
-                        val hits = sources.mapNotNull { src ->
-                            if (src.adult) return@mapNotNull null
-                            if (src.url.isBlank()) return@mapNotNull null
+                        val starredOrder = listOf(
+                            "movy.sc", "popcornmovies.st", "sweetfox.st", "aurorsscreen.mov",
+                            "atlantic.st", "shuttletv.pk", "7movies.mn", "arrowtv.net",
+                            "taroflix.net", "chillflix.lol", "vivarium.st", "svstream.cc",
+                            "meowtv.ru", "ghostflix.st", "bingr.st", "flixer.gd"
+                        )
+                        val rankedSources = sources
+                            .filter { !it.adult && it.url.isNotBlank() }
+                            .sortedBy { src ->
+                                val idx = starredOrder.indexOfFirst { host -> src.url.contains(host, ignoreCase = true) }
+                                if (idx >= 0) idx else Int.MAX_VALUE
+                            }
+                        val hits = rankedSources.map { src ->
                             com.nuvio.tv.core.anantplay.AnantSniffer.Hit(
                                 url = src.url,
                                 isDash = src.url.contains(".mpd", ignoreCase = true),
