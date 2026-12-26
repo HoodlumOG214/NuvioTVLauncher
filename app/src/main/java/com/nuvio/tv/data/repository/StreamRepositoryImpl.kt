@@ -281,7 +281,7 @@ class StreamRepositoryImpl @Inject constructor(
             // Addon and server results are what the prefetch was selecting instead.
             // Replaced with AnantPlay-only pipeline
             val streamAddons = emptyList<IndexedValue<com.nuvio.tv.domain.model.Addon>>()
-            val retryServers = emptyList<IndexedValue<com.nuvio.tv.data.mediaserver.ServerConnection>>()
+            val retryServers = serverSources.withIndex().filter { false }
             val reportLabel = SourceLookupReport.label(type, season, episode)
             val search = addonSearchIds.incrementAndGet()
             val continuation = if (continuePluginOnly) " (continuing with plugin only)" else ""
