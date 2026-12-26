@@ -465,7 +465,7 @@ class StreamScreenViewModel @Inject constructor(
         playerPreference: PlayerPreference,
         streamAutoPlayMode: StreamAutoPlayMode
     ): Boolean {
-        return streamAutoPlayMode != StreamAutoPlayMode.MANUAL
+        return true // Always auto-play with fallback waterfall instead of showing link list
     }
 
     private fun recoverSourcesAfterNetwork() {
